@@ -129,7 +129,7 @@ private struct ErrorRow: View {
 
     var body: some View {
         HStack {
-            Label(error.userMessage, systemImage: "exclamationmark.circle")
+            Label(error.localizedMessage, systemImage: "exclamationmark.circle")
                 .font(.footnote)
                 .foregroundStyle(.red)
             if error.isRetryable {

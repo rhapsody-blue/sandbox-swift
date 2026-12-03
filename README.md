@@ -87,3 +87,22 @@ Fix:
 ```sh
 xcrun swift format format -i -r TaskManager TaskManagerUITests Packages/TaskKit/Sources Packages/TaskKit/Tests Packages/TaskKit/Package.swift
 ```
+
+The pre-commit hook runs the check on staged Swift files. Enable it once per
+clone:
+
+```sh
+git config core.hooksPath .githooks
+```
+
+## Localization
+
+Texts are in `TaskManager/Resources/Localizable.xcstrings` (English source,
+Japanese translation). To see the app in Japanese, run it with the launch
+arguments `-AppleLanguages (ja) -AppleLocale ja_JP`. To list strings that lack
+a Japanese translation, export the localizations and look for units without a
+`<target>`:
+
+```sh
+xcodebuild -exportLocalizations -project TaskManager.xcodeproj -scheme TaskManager -localizationPath build/Localizations -exportLanguage ja -derivedDataPath build/DerivedData
+```

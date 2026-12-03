@@ -10,7 +10,7 @@ struct ErrorStateView: View {
         ContentUnavailableView {
             Label("Something went wrong", systemImage: "exclamationmark.triangle")
         } description: {
-            Text(error.userMessage)
+            Text(error.localizedMessage)
         } actions: {
             if error.isRetryable {
                 Button("Retry") { Task { await retry() } }
@@ -49,7 +49,7 @@ extension View {
         ) {
             Button("OK", role: .cancel) {}
         } message: {
-            Text(message.wrappedValue ?? "")
+            Text(Localized.message(message.wrappedValue ?? ""))
         }
     }
 }

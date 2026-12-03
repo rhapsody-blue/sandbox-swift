@@ -31,12 +31,12 @@ struct SettingsView: View {
                         .textCase(nil)
                 } footer: {
                     VStack(alignment: .leading, spacing: 8) {
+                        // One literal, so it is a localized string key (`+` would make it a plain String).
                         Text(
-                            "Export saves your tasks as a file you can keep as a backup. "
-                                + "Import adds the tasks of such a file and keeps the newer version of each task."
+                            "Export saves your tasks as a file you can keep as a backup. Import adds the tasks of such a file and keeps the newer version of each task."
                         )
                         if let result = model.result {
-                            Text(result.message)
+                            Text(result.localizedMessage)
                                 .foregroundStyle(result.isFailure ? .red : .primary)
                                 .accessibilityIdentifier("settings_result")
                         }
@@ -72,7 +72,7 @@ struct SettingsView: View {
             }
             .fileImporter(isPresented: $isImporting, allowedContentTypes: [.json], onCompletion: importFile)
             .onChange(of: model.result) { _, result in
-                if let result { AccessibilityNotification.Announcement(result.message).post() }
+                if let result { AccessibilityNotification.Announcement(result.localizedMessage).post() }
             }
         }
     }

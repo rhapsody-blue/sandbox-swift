@@ -21,7 +21,7 @@ struct TaskFormView: View {
             Form {
                 if let formError = model.formError {
                     Section {
-                        Label(formError, systemImage: "exclamationmark.circle")
+                        Label(Localized.message(formError), systemImage: "exclamationmark.circle")
                             .foregroundStyle(.red)
                             .accessibilityIdentifier("form_error")
                     }
@@ -38,7 +38,7 @@ struct TaskFormView: View {
                 } header: {
                     VStack(alignment: .leading, spacing: 12) {
                         // Header text is already secondary; another .secondary fails the contrast audit.
-                        Text(model.subtitle)
+                        Text(Localized.message(model.subtitle))
                             .font(.subheadline)
                         // Plain text: a small red asterisk fails the contrast audit.
                         Text("Task name *")
@@ -72,7 +72,7 @@ struct TaskFormView: View {
                     Section {
                         Picker("Status", selection: $model.status) {
                             ForEach(TaskStatus.allCases) { status in
-                                Text(status.label).tag(status)
+                                Text(status.localizedLabel).tag(status)
                             }
                         }
                         .accessibilityIdentifier("task_status")
@@ -81,7 +81,7 @@ struct TaskFormView: View {
                     }
                 }
             }
-            .navigationTitle(model.navigationTitle)
+            .navigationTitle(Localized.message(model.navigationTitle))
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
@@ -89,14 +89,17 @@ struct TaskFormView: View {
                         .disabled(model.isSaving)
                 }
                 ToolbarItem(placement: .confirmationAction) {
-                    Button(model.isSaving ? "Saving…" : model.submitLabel, action: submit)
-                        .disabled(model.isSaving)
+                    Button(
+                        model.isSaving ? String(localized: "Saving…") : Localized.message(model.submitLabel),
+                        action: submit
+                    )
+                    .disabled(model.isSaving)
                 }
             }
             .interactiveDismissDisabled(model.isSaving)
-            .onChange(of: model.formError) { _, message in announce(message) }
+            .onChange(of: model.formError) { _, message in announce(message.map(Localized.message)) }
             .onChange(of: model.fieldErrors) { _, errors in
-                announce(errors.isEmpty ? nil : errors.values.sorted().joined(separator: " "))
+                announce(errors.isEmpty ? nil : errors.values.sorted().map(Localized.message).joined(separator: " "))
             }
             .onAppear {
                 if !model.isEditing { focusedField = .title }
@@ -129,7 +132,7 @@ struct TaskFormView: View {
 
     @ViewBuilder private func fieldError(_ field: String) -> some View {
         if let message = model.fieldErrors[field] {
-            Text(message)
+            Text(Localized.message(message))
                 .foregroundStyle(.red)
                 .accessibilityIdentifier("task_\(field)_error")
         }

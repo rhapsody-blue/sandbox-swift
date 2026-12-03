@@ -22,7 +22,7 @@ A task management iOS app with the same CRUD features and a similar (simple) UI 
 | 2 | `TaskPersistence`: SwiftData schema V1, migration plan, repository, fixtures | Done |
 | 3 | `TaskFeatures` and UI: list, detail, form, settings (export / import) | Done |
 | 4 | UI tests and accessibility audits | Done |
-| 5 | Japanese translations, Privacy Manifest, pre-commit hook, docs | |
+| 5 | Japanese translations, Privacy Manifest, pre-commit hook, docs | Done |
 
 Specs shared with the other sandboxes:
 
@@ -43,7 +43,9 @@ Data conventions (so the data can move to a server or Android later):
 - Xcode 27, Swift 6 language mode with complete strict concurrency and Approachable Concurrency (`SWIFT_APPROACHABLE_CONCURRENCY`), iOS 26 deployment target. The app target uses default MainActor isolation (`SWIFT_DEFAULT_ACTOR_ISOLATION = MainActor`).
 - `TaskManager.xcodeproj` is committed and uses synchronized folders (`PBXFileSystemSynchronizedRootGroup`, object version 77): files added under `TaskManager/` or `TaskManagerUITests/` join their target without project edits. It was generated once with XcodeGen; edit it in Xcode from now on (there is no `project.yml`).
 - The Info.plist is generated from `INFOPLIST_KEY_*` build settings (`GENERATE_INFOPLIST_FILE`).
-- Formatting: `.swift-format` (copied from `sandbox-swift-axum`: 4-space indentation, 120 columns).
+- Formatting: `.swift-format` (copied from `sandbox-swift-axum`: 4-space indentation, 120 columns). `.githooks/pre-commit` (enable with `git config core.hooksPath .githooks`) runs `swift format lint --strict` on the staged Swift files only; it does not fix them, and tests are left to the developer (README).
+- Localization: English is the development language, Japanese (`ja`) the only translation. `SWIFT_EMIT_LOC_STRINGS = YES` on the app target so string literals are extracted into `TaskManager/Resources/Localizable.xcstrings`.
+- `TaskManager/Resources/PrivacyInfo.xcprivacy`: no tracking, no collected data, no required reason APIs. Update it when the app starts using one (for example `UserDefaults` / `@AppStorage`, file timestamps, disk space) or an SDK that collects data.
 
 ## Code structure
 
@@ -104,6 +106,13 @@ Data conventions (so the data can move to a server or Android later):
 
 - `AppInfo` in `SettingsView.swift` holds placeholder privacy policy and support URLs (`example.com`); replace them before a release.
 
+### Localization
+
+- TaskCore and TaskFeatures produce English messages and labels (they are shared with Android and a future server, where Xcode String Catalogs are not built). The app translates them in `TaskManager/Localization.swift`: `Localized.message(_:)` maps each TaskKit message to a `String(localized:)` literal, so the catalog extracts it; `TaskStatus.localizedLabel`, `TaskError.localizedMessage`, and `SettingsModel.Result.localizedMessage` (which builds the import summary with its numbers) use it. When TaskKit adds or changes a message, update that map; an unknown message is shown in English.
+- In views, only literals are localized: `Text("a" + "b")` or `cond ? "a" : "b"` are plain `String`s and show as is. Use one literal, or `String(localized:)` in each branch.
+- Sample tasks and user data are not translated.
+- After changing visible text, check that every key has a Japanese translation (README, "Localization").
+
 ### UI tests
 
 - `UITestSupport.swift`: `XCUIApplication.launchForTesting(sampleData:testingFiles:)` and typing helpers (ported from `sandbox-swift-axum`). Every test starts with a fresh in-memory store (`-ui-testing`), so tests are independent and never touch the real store.
@@ -115,5 +124,5 @@ Data conventions (so the data can move to a server or Android later):
 
 ## Not implemented yet
 
-- Phase 5 of the roadmap.
+- Before a release: replace the placeholder privacy policy and support URLs (`AppInfo`), the bundle identifier (`com.example.sandboxswift.TaskManager`), and set the signing team.
 - CI, in-app purchases, and remote configuration are out of scope for now.

@@ -31,7 +31,7 @@ struct RootView: View {
             ContentUnavailableView {
                 Label("Could not open your tasks", systemImage: "externaldrive.badge.exclamationmark")
             } description: {
-                Text(error.userMessage)
+                Text(error.localizedMessage)
             }
         }
     }
