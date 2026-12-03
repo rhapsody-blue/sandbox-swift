@@ -25,6 +25,13 @@ open TaskManager.xcodeproj
 
 Run the `TaskManager` scheme on an iOS simulator.
 
+Launch arguments (Scheme > Run > Arguments) for manual checks:
+
+| Argument | Effect |
+| --- | --- |
+| `-ui-testing` | Use an in-memory store instead of the on-device one |
+| `-ui-testing-sample-data` | With `-ui-testing`, start with three sample tasks |
+
 ## Tests
 
 Run all tests (TaskKit unit tests and UI tests). Pick a simulator from

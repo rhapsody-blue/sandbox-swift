@@ -1,14 +1,12 @@
 import SwiftUI
-import TaskFeatures
 
 @main
 struct TaskManagerApp: App {
-    @State private var appInfo = AppInfo()
+    @State private var dependencies = AppDependencies.make()
 
     var body: some Scene {
         WindowGroup {
-            ContentView()
-                .environment(appInfo)
+            RootView(dependencies: dependencies)
         }
     }
 }

@@ -20,7 +20,7 @@ A task management iOS app with the same CRUD features and a similar (simple) UI 
 | 0 | Xcode project, TaskKit package skeleton, Android build check | Done |
 | 1 | `TaskCore`: domain types, validation, repository protocol, export format | Done |
 | 2 | `TaskPersistence`: SwiftData schema V1, migration plan, repository, fixtures | Done |
-| 3 | `TaskFeatures` and UI: list, detail, form, settings (export / import) | |
+| 3 | `TaskFeatures` and UI: list, detail, form, settings (export / import) | Done |
 | 4 | UI tests and accessibility audits | |
 | 5 | Japanese translations, Privacy Manifest, pre-commit hook, docs | |
 
@@ -52,8 +52,19 @@ Data conventions (so the data can move to a server or Android later):
   - `TaskFeatures`: `@Observable` view models on top of `TaskCore`, default MainActor isolation.
   - `TaskPersistence`: SwiftData models and `SwiftDataTaskRepository`. The only place that imports SwiftData.
   - Approachable Concurrency upcoming features (`NonisolatedNonsendingByDefault`, `InferIsolatedConformances`) are on for every target.
-- `TaskManager/`: `TaskManagerApp` (composition root: it picks the repository and injects the view models with `.environment`) and `Views/`. Views never import SwiftData.
-- `TaskManagerUITests/`: XCUITest.
+- `TaskManager/`: the app target. Views never import SwiftData.
+  - `TaskManagerApp` and `AppDependencies` (composition root): picks the repository (`SwiftDataTaskRepository` at the default location, or an in-memory store with `-ui-testing`; `-ui-testing-sample-data` also seeds `SampleTasks`), creates the `TaskStore`, and `RootView` injects it with `.environment`. A store that cannot be opened shows an error screen instead of crashing.
+  - `Views/`: `RootView` (navigation stack), `TaskListView`, `TaskDetailView`, `TaskFormView`, `SettingsView` (export with `fileExporter`, import with `fileImporter`; version, privacy policy and support links), `StatusBadge`, `SharedViews` (error state, delete confirmation, error alert). Visible texts and accessibility identifiers follow `sandbox-swift-axum`.
+  - `Preview/PreviewTraits.swift`: `PreviewModifier`s (`.sampleTasks`, `.noTasks`) backed by `InMemoryTaskRepository`.
+- `TaskManagerUITests/`: XCUITest. Tests launch with `-ui-testing` (and English) so they never touch the real store.
+
+### TaskFeatures
+
+- `TaskStore.swift`: the shared `@Observable` task list and the only caller of `TaskRepository` from the UI (list state, load, create, update, delete, export, import). Deleting a task that is already gone counts as success.
+- `TaskDetailModel.swift`, `TaskFormModel.swift`: ported from `sandbox-swift-axum` (loading state, delete confirmation, field errors from `TaskError.validation`; editing sends title, description, and status).
+- `SettingsModel.swift`: export / import state and result messages; the export filename is `TaskManager-YYYY-MM-DD.json` in the local time zone.
+- `SampleTasks.swift`: seed data for previews and UI tests.
+- Tests (`Tests/TaskFeaturesTests/`) run the models against `InMemoryTaskRepository` and a failing repository.
 ### Android build check (Phase 0 result)
 
 - Verified on 2026-12-03 with the swift.org Swift 6.4.3 toolchain (swiftly), the Swift SDK for Android 6.4.3 (`swift-6.4.3-RELEASE_android`), and Android NDK r30: `TaskCore` and `TaskFeatures` (including `@Observable` from Observation) build for `aarch64-unknown-linux-android28`; `TaskPersistence` fails with "no such module 'SwiftData'", as intended.
@@ -91,9 +102,9 @@ Data conventions (so the data can move to a server or Android later):
 2. Append `TaskSchemaV2` to `TaskMigrationPlan.schemas` and add a stage (lightweight when possible).
 3. Generate the new fixture once (`GENERATE_TASK_STORE_FIXTURE=1 swift test --filter generateFixture`, macOS only; it refuses to overwrite) and add the version to `MigrationTests.opensTheReleasedStore`. Never edit `FixtureTasks` entries or older fixtures.
 
-- Remaining Phase 0 placeholders (`AppInfo`, `ContentView`) are replaced in Phase 3.
+- `AppInfo` in `SettingsView.swift` holds placeholder privacy policy and support URLs (`example.com`); replace them before a release.
 
 ## Not implemented yet
 
-- Everything after Phase 0 in the roadmap.
+- Phases 4 and 5 of the roadmap.
 - CI, in-app purchases, and remote configuration are out of scope for now.
