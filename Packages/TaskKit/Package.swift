@@ -41,6 +41,8 @@ let package = Package(
         .testTarget(
             name: "TaskPersistenceTests",
             dependencies: ["TaskPersistence"],
+            // Store files of every released schema version (migration tests).
+            resources: [.copy("Fixtures")],
             swiftSettings: approachableConcurrency
         ),
     ]

@@ -19,7 +19,7 @@ A task management iOS app with the same CRUD features and a similar (simple) UI 
 | --- | --- | --- |
 | 0 | Xcode project, TaskKit package skeleton, Android build check | Done |
 | 1 | `TaskCore`: domain types, validation, repository protocol, export format | Done |
-| 2 | `TaskPersistence`: SwiftData schema V1, migration plan, repository, fixtures | |
+| 2 | `TaskPersistence`: SwiftData schema V1, migration plan, repository, fixtures | Done |
 | 3 | `TaskFeatures` and UI: list, detail, form, settings (export / import) | |
 | 4 | UI tests and accessibility audits | |
 | 5 | Japanese translations, Privacy Manifest, pre-commit hook, docs | |
@@ -76,7 +76,22 @@ Data conventions (so the data can move to a server or Android later):
 - `InMemoryTaskRepository.swift`: actor with the same rules and an injectable clock (strictly increasing timestamps), for view model tests.
 - Tests (`Tests/TaskCoreTests/`, Swift Testing) cover each file; the in-memory repository tests also check export / import between two stores.
 
-- Remaining Phase 0 placeholders (`AppInfo`, `TaskPersistence.makeInMemoryContainer`, `ContentView`) are replaced in later phases.
+### TaskPersistence
+
+- `TaskSchemaV1.swift`: `VersionedSchema` 1.0.0 with the `@Model` `TaskRecord` (`taskDescription`, `statusRawValue` and `dueDate` as string codes, `#Index` on `id` and `createdAt`, defaults on every property, no `#Unique` so CloudKit stays possible). `typealias TaskRecord` points at the current version.
+- `TaskMigrationPlan.swift`: all schema versions and their stages (none yet).
+- `TaskStoreContainer.swift`: `make(location:)` (`.default` = Application Support, configuration name `Tasks`; `.inMemory`; `.file(URL)`), always with the migration plan.
+- `TaskRecord+Mapping.swift`: `TaskRecord(TaskItem)`, `update(from:)`, `item`.
+- `SwiftDataTaskRepository.swift`: a `@ModelActor` (own `ModelContext`, autosave off, off the main actor) with an injectable clock. Applies the TaskCore rules, saves after every change, rolls back and throws `persistence` when a save fails. Only `TaskItem` values leave it. `SwiftDataTaskRepository.make(location:)` for the composition root.
+- Tests: `RepositoryContractTests` runs the same behavior checks against `InMemoryTaskRepository` and `SwiftDataTaskRepository` (so they cannot drift); `SwiftDataStoreTests` reopens a store file; `MigrationTests` opens `Fixtures/TaskStoreV<n>.store` of every released schema version and expects `FixtureTasks`.
+
+#### Adding a schema version
+
+1. Copy `TaskSchemaV1` to `TaskSchemaV2` (version 2.0.0), change the copy, and point `typealias TaskRecord` at it.
+2. Append `TaskSchemaV2` to `TaskMigrationPlan.schemas` and add a stage (lightweight when possible).
+3. Generate the new fixture once (`GENERATE_TASK_STORE_FIXTURE=1 swift test --filter generateFixture`, macOS only; it refuses to overwrite) and add the version to `MigrationTests.opensTheReleasedStore`. Never edit `FixtureTasks` entries or older fixtures.
+
+- Remaining Phase 0 placeholders (`AppInfo`, `ContentView`) are replaced in Phase 3.
 
 ## Not implemented yet
 
