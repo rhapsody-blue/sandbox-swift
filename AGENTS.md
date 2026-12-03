@@ -21,7 +21,7 @@ A task management iOS app with the same CRUD features and a similar (simple) UI 
 | 1 | `TaskCore`: domain types, validation, repository protocol, export format | Done |
 | 2 | `TaskPersistence`: SwiftData schema V1, migration plan, repository, fixtures | Done |
 | 3 | `TaskFeatures` and UI: list, detail, form, settings (export / import) | Done |
-| 4 | UI tests and accessibility audits | |
+| 4 | UI tests and accessibility audits | Done |
 | 5 | Japanese translations, Privacy Manifest, pre-commit hook, docs | |
 
 Specs shared with the other sandboxes:
@@ -56,7 +56,7 @@ Data conventions (so the data can move to a server or Android later):
   - `TaskManagerApp` and `AppDependencies` (composition root): picks the repository (`SwiftDataTaskRepository` at the default location, or an in-memory store with `-ui-testing`; `-ui-testing-sample-data` also seeds `SampleTasks`), creates the `TaskStore`, and `RootView` injects it with `.environment`. A store that cannot be opened shows an error screen instead of crashing.
   - `Views/`: `RootView` (navigation stack), `TaskListView`, `TaskDetailView`, `TaskFormView`, `SettingsView` (export with `fileExporter`, import with `fileImporter`; version, privacy policy and support links), `StatusBadge`, `SharedViews` (error state, delete confirmation, error alert). Visible texts and accessibility identifiers follow `sandbox-swift-axum`.
   - `Preview/PreviewTraits.swift`: `PreviewModifier`s (`.sampleTasks`, `.noTasks`) backed by `InMemoryTaskRepository`.
-- `TaskManagerUITests/`: XCUITest. Tests launch with `-ui-testing` (and English) so they never touch the real store.
+- `TaskManagerUITests/`: XCUITest, see "UI tests" below.
 
 ### TaskFeatures
 
@@ -104,7 +104,16 @@ Data conventions (so the data can move to a server or Android later):
 
 - `AppInfo` in `SettingsView.swift` holds placeholder privacy policy and support URLs (`example.com`); replace them before a release.
 
+### UI tests
+
+- `UITestSupport.swift`: `XCUIApplication.launchForTesting(sampleData:testingFiles:)` and typing helpers (ported from `sandbox-swift-axum`). Every test starts with a fresh in-memory store (`-ui-testing`), so tests are independent and never touch the real store.
+- `TaskFlowUITests`: create / edit / delete, validation errors, swipe-to-delete confirmation, export then import into an empty store.
+- `AccessibilityAuditUITests`: `performAccessibilityAudit` on every screen (empty list, create form with errors, details, edit form, list, settings). `isKnownSystemIssue` lists the ignored findings, each with its reason; anything else fails the test.
+- The system file pickers run in another process that XCUITest cannot drive. With `-ui-testing-files` (`AppDependencies.testingFilesArgument`), export writes and import reads a fixed file in the app's temporary directory instead, so the flow is tested end to end except the picker itself.
+- iOS gotchas (from `sandbox-swift-axum`): tests launch with `-AppleLanguages (en) -AppleLocale en_US -AppleKeyboards (en_US@sw=QWERTY;hw=Automatic)`, since other keyboards drop or convert typed text; a fresh simulator's "slide to type" tip swallows keystrokes until dismissed (`dismissKeyboardTip()`); the multi-line description field commits its text asynchronously, so `TaskFormView.submit()` ends editing and yields before saving.
+- Dynamic Type: at accessibility sizes the list row stacks the status badge under the text and allows more lines; the badge never wraps.
+
 ## Not implemented yet
 
-- Phases 4 and 5 of the roadmap.
+- Phase 5 of the roadmap.
 - CI, in-app purchases, and remote configuration are out of scope for now.

@@ -11,6 +11,15 @@ struct AppDependencies {
     static let inMemoryArgument = "-ui-testing"
     /// With `inMemoryArgument`: start with `SampleTasks`.
     static let sampleDataArgument = "-ui-testing-sample-data"
+    /// UI tests: export and import use `testingFileURL` instead of the system
+    /// file pickers, which run in another process that XCUITest cannot drive.
+    static let testingFilesArgument = "-ui-testing-files"
+
+    /// The file export writes and import reads under `testingFilesArgument`, nil otherwise.
+    static var testingFileURL: URL? {
+        guard ProcessInfo.processInfo.arguments.contains(testingFilesArgument) else { return nil }
+        return URL.temporaryDirectory.appending(path: "ui-testing-export.json")
+    }
 
     let store: Swift.Result<TaskStore, TaskError>
     private let initialTasks: [TaskItem]

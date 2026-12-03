@@ -31,6 +31,7 @@ Launch arguments (Scheme > Run > Arguments) for manual checks:
 | --- | --- |
 | `-ui-testing` | Use an in-memory store instead of the on-device one |
 | `-ui-testing-sample-data` | With `-ui-testing`, start with three sample tasks |
+| `-ui-testing-files` | Export and import use a file in the app's temporary directory instead of the system file pickers (for UI tests) |
 
 ## Tests
 

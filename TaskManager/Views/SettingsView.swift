@@ -11,6 +11,8 @@ struct SettingsView: View {
     @State private var exportFilename = ""
     @State private var isExporting = false
     @State private var isImporting = false
+    /// Set in UI tests (see `AppDependencies.testingFilesArgument`).
+    private let testingFileURL = AppDependencies.testingFileURL
 
     init(model: SettingsModel) {
         _model = State(initialValue: model)
@@ -22,7 +24,7 @@ struct SettingsView: View {
                 Section {
                     Button("Export tasks", systemImage: "square.and.arrow.up", action: export)
                         .accessibilityIdentifier("settings_export")
-                    Button("Import tasks", systemImage: "square.and.arrow.down") { isImporting = true }
+                    Button("Import tasks", systemImage: "square.and.arrow.down", action: startImport)
                         .accessibilityIdentifier("settings_import")
                 } header: {
                     Text("Your data")
@@ -78,10 +80,27 @@ struct SettingsView: View {
     private func export() {
         Task {
             guard let file = await model.makeExportFile() else { return }
+            if let testingFileURL {
+                do {
+                    try file.data.write(to: testingFileURL)
+                    model.exportFinished(error: nil)
+                } catch {
+                    model.exportFinished(error: error)
+                }
+                return
+            }
             exportDocument = TaskExportDocument(data: file.data)
             // The exporter adds the extension for the content type.
             exportFilename = (file.filename as NSString).deletingPathExtension
             isExporting = true
+        }
+    }
+
+    private func startImport() {
+        if let testingFileURL {
+            importFile(.success(testingFileURL))
+        } else {
+            isImporting = true
         }
     }
 

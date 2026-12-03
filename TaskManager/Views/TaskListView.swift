@@ -92,21 +92,31 @@ struct TaskListView: View {
 
 private struct TaskRow: View {
     let task: TaskItem
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
     var body: some View {
-        HStack(alignment: .center, spacing: 12) {
+        // At accessibility sizes the badge moves under the text, and the text
+        // gets more lines, so titles are not cut down to a few letters.
+        let isLarge = dynamicTypeSize.isAccessibilitySize
+        let layout =
+            isLarge
+            ? AnyLayout(VStackLayout(alignment: .leading, spacing: 8))
+            : AnyLayout(HStackLayout(alignment: .center, spacing: 12))
+        layout {
             VStack(alignment: .leading, spacing: 2) {
                 Text(task.title)
                     .font(.body.weight(.medium))
-                    .lineLimit(2)
+                    .lineLimit(isLarge ? 4 : 2)
                 if let description = task.description {
                     Text(description)
                         .font(.caption)
                         .foregroundStyle(.secondary)
-                        .lineLimit(1)
+                        .lineLimit(isLarge ? 3 : 1)
                 }
             }
-            Spacer(minLength: 0)
+            if !isLarge {
+                Spacer(minLength: 0)
+            }
             StatusBadge(status: task.status)
         }
         .accessibilityElement(children: .combine)

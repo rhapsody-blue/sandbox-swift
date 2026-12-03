@@ -8,6 +8,7 @@ struct StatusBadge: View {
     var body: some View {
         Text(status.label)
             .font(.caption2.weight(.medium))
+            .fixedSize()
             .padding(.horizontal, 8)
             .padding(.vertical, 3)
             .foregroundStyle(color)
