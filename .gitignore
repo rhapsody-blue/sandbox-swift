@@ -1,0 +1,17 @@
+# Local-only notes (implementation plans etc.); never committed.
+/tmp/
+
+# Xcode / SwiftPM
+/build/
+xcuserdata/
+DerivedData/
+.swiftpm/
+.build/
+.build-android/
+*.xcresult
+
+# OS / editors
+.DS_Store
+.env
+.env.*
+.claude/settings.local.json
