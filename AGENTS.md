@@ -18,7 +18,7 @@ A task management iOS app with the same CRUD features and a similar (simple) UI 
 | Phase | Scope | Status |
 | --- | --- | --- |
 | 0 | Xcode project, TaskKit package skeleton, Android build check | Done |
-| 1 | `TaskCore`: domain types, validation, repository protocol, export format | |
+| 1 | `TaskCore`: domain types, validation, repository protocol, export format | Done |
 | 2 | `TaskPersistence`: SwiftData schema V1, migration plan, repository, fixtures | |
 | 3 | `TaskFeatures` and UI: list, detail, form, settings (export / import) | |
 | 4 | UI tests and accessibility audits | |
@@ -60,7 +60,23 @@ Data conventions (so the data can move to a server or Android later):
 - So view models may live in `TaskFeatures` and still be shared with Android. `TaskFeatures` stays a separate target anyway: it is MainActor-isolated by default, while `TaskCore` must stay nonisolated so a server can share it.
 - The SDK version must match the swift.org host toolchain exactly; Xcode's toolchain cannot be used for it. The command is in README ("Android build check").
 
-- Phase 0 placeholders (`TaskCore.schemaVersion`, `AppInfo`, `TaskPersistence.makeInMemoryContainer`, `ContentView`) are replaced in later phases.
+### TaskCore
+
+- `TaskItem.swift`: the domain task (`Codable`, `Sendable`; `deletedAt` for soft deletion) and the mutation rules every repository uses: `TaskItem.make(from:now:)` (validate, trim the title, status `TODO`, UUID v7), `apply(_:now:)` (validate, then change only the set fields), `markDeleted(now:)` (sets `deletedAt` and `updatedAt`). Timestamps are rounded to whole milliseconds here, so they equal what an export round trip returns.
+- `TaskStatus.swift`, `TaskRequests.swift` (`CreateTaskRequest`; `UpdateTaskRequest` with `Field<Value>` to tell "unchanged" from "set to nil"; both encode like the axum API's bodies).
+- `LocalDate.swift`: date without time or time zone, `YYYY-MM-DD`, validated (leap years), converted to and from instants only with an explicit time zone.
+- `UUIDv7.swift`: `UUID.v7(now:)` (RFC 9562; IDs created in the same millisecond are not ordered among themselves), `version`, `v7Timestamp`.
+- `Money.swift`: integer minor units plus ISO 4217 code (template; tasks do not use it).
+- `TaskError.swift`: `ValidationIssue` and `TaskError` (`validation`, `notFound`, `persistence` with a log-only detail, `importFailed(.unreadable / .unsupportedSchemaVersion)`), with `userMessage` and `isRetryable`. A future HTTP repository adds cases.
+- `TaskValidator.swift`: title trimmed then 1–200 code points, description at most 2000 code points, with the shared messages; `normalizedTitle`.
+- `TaskJSON.swift`: encoder / decoder for UTC ISO 8601 with milliseconds. `formatDate` rounds instead of truncating (the format style truncates, and `.123` is stored as `.12299…`); `parseDate` rounds too. `Date.roundedToMilliseconds`.
+- `TaskRepository.swift`: the protocol (`listTasks`, `getTask`, `createTask`, `updateTask`, `deleteTask`, `exportTasks`, `importTasks`; `async throws(TaskError)`). Deleted tasks are hidden and `notFound`; lists are newest first; `updateTask` validates before the lookup.
+- `TaskExport.swift`: the export file (`schemaVersion`, `exportedAt`, `tasks`), indented JSON with sorted keys. `decode` checks the schema version first, so a newer app's file is reported as such.
+- `TaskImport.swift`: the import rules as a pure function (`TaskImport.plan`): invalid entries counted, deleted entries skipped, match by `id`, replace only when the file's `updatedAt` is newer (this also restores a locally deleted task), every entry counted once.
+- `InMemoryTaskRepository.swift`: actor with the same rules and an injectable clock (strictly increasing timestamps), for view model tests.
+- Tests (`Tests/TaskCoreTests/`, Swift Testing) cover each file; the in-memory repository tests also check export / import between two stores.
+
+- Remaining Phase 0 placeholders (`AppInfo`, `TaskPersistence.makeInMemoryContainer`, `ContentView`) are replaced in later phases.
 
 ## Not implemented yet
 

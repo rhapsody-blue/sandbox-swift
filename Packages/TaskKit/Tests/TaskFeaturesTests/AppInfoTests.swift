@@ -4,5 +4,5 @@ import Testing
 @testable import TaskFeatures
 
 @Test func appInfoDefaultsToCurrentSchemaVersion() {
-    #expect(AppInfo().schemaVersion == TaskCore.schemaVersion)
+    #expect(AppInfo().schemaVersion == TaskExport.currentSchemaVersion)
 }

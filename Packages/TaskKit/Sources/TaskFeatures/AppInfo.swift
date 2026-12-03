@@ -9,7 +9,7 @@ import TaskCore
 public final class AppInfo {
     public var schemaVersion: Int
 
-    public init(schemaVersion: Int = TaskCore.schemaVersion) {
+    public init(schemaVersion: Int = TaskExport.currentSchemaVersion) {
         self.schemaVersion = schemaVersion
     }
 }
